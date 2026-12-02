@@ -1,61 +1,289 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hotspot Wallet - Real Signup</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>body{font-family:sans-serif;background:#0f172a;color:#fff;padding:20px;max-width:420px;margin:auto} .card{background:#1e293b;padding:20px;border-radius:16px;margin-top:20px} input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;background:#334155;color:#fff} button{width:100%;padding:13px;border:none;border-radius:10px;background:#22c55e;color:#000;font-weight:700;margin-top:10px} .link{color:#38bdf8;text-align:center;margin-top:10px;cursor:pointer} .bal{font-size:32px;font-weight:800} .hidden{display:none}</style>
-</head><body>
-<h2>🔥 Hotspot Wallet</h2><p>Real User Accounts - by Aliyu B Jamilu</p>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #f4f6f9; color: #1f2937; padding: 2rem; }
+    .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
+    h1 { font-size: 1.75rem; font-weight: 700; color: #111827; }
+    .card { background: #ffffff; border-radius: 10px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card h2 { font-size: 1.15rem; margin-bottom: 1rem; color: #374151; }
+    .wallet-card { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #1e293b, #0f172a); color: #ffffff; gap:1rem; flex-wrap:wrap; }
+    .wallet-card h2 { color: #94a3b8; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
+    .wallet-amount { font-size: 2.25rem; font-weight: 700; }
+    .redeem-box { display: flex; flex-direction: column; gap: 0.5rem; min-width: 300px; }
+    .redeem-controls { display: flex; gap: 0.5rem; }
+    .redeem-controls input { flex: 1; padding: 0.65rem 0.9rem; border-radius: 6px; border: 1px solid #334155; background-color: #1e293b; color: #ffffff; font-size: 0.95rem; outline: none; }
+    .redeem-controls input::placeholder { color: #94a3b8; }
+    .redeem-controls button { padding: 0.65rem 1.1rem; border-radius: 6px; border: none; background-color: #2563eb; color: #ffffff; font-weight: 600; cursor: pointer; }
+    .redeem-feedback { font-size: 0.875rem; font-weight: 500; min-height: 1.25rem; }
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 0.85rem 1rem; border-bottom: 1px solid #e5e7eb; }
+    th { background-color: #f9fafb; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; color: #6b7280; }
+    input, select { padding: 0.65rem; border-radius: 6px; border: 1px solid #d1d5db; width: 100%; }
+    .btn { padding: 0.7rem; border: none; border-radius: 6px; color: white; font-weight: 600; cursor: pointer; width: 100%; }
+        /* ===== MOBILE RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      body { padding: 1rem; }
+      .container { gap: 1rem; }
+      h1 { font-size: 1.4rem; }
+      .card { padding: 1rem; }
 
-<div id="authCard" class="card">
-<h3 id="authTitle">Create Account</h3>
-<input id="email" type="email" placeholder="Email">
-<input id="password" type="password" placeholder="Password (6+ chars)">
-<button onclick="handleAuth()">Continue</button>
-<div class="link" onclick="toggleAuth()">Already have account? Login</div>
-<p id="authMsg"></p>
-</div>
+      /* Header: stack Hello + Logout */
+      .top-bar { flex-direction: column; align-items: flex-start !important; gap: 0.5rem; }
 
-<div id="dashCard" class="card hidden">
-<p>Welcome <b id="userEmail"></b></p>
-<p>Balance</p><div class="bal" id="balance">₦0</div>
-<p>Transactions</p><div id="txList">No transactions yet</div>
-<button onclick="logout()" style="background:#ef4444;color:#fff">Logout</button>
-</div>
+      /* Wallet: stack balance on top, redeem below */
+      .wallet-card { flex-direction: column; align-items: stretch !important; }
+      .redeem-box { min-width: 100%; width: 100%; }
+      .wallet-amount { font-size: 1.8rem; }
 
+      /* Fund Wallet: stack text on top, input below */
+      .fund-card { flex-direction: column; align-items: stretch !important; }
+      .fund-card > div:last-child { min-width: 100% !important; max-width: 100% !important; }
+
+      /* Quick Actions: already flex-wrap, force full width */
+      .quick-actions-wrap { flex-direction: column; gap: 1.5rem !important; }
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 0.75rem; }
+      .redeem-controls { flex-direction: column; }
+      .redeem-controls button { width: 100%; }
+      th, td { padding: 0.6rem 0.5rem; font-size: 0.85rem; }
+    }
+  </style>
+  <script src="https://js.paystack.co/v1/inline.js"></script>
+</head>
+<body>
+  <script>
+    const currentUser = JSON.parse(localStorage.getItem("hotspot_user") || "null");
+    if (!currentUser) window.location.href = "index.html";
+  </script>
+
+  <div class="container">
+      <div class="top-bar" style="display:flex; justify-content:space-between; align-items:center;">
+      <h1>Admin Dashboard</h1>
+      <div>
+        <span id="welcome-text" style="font-weight:600;"></span>
+        <button id="logout-btn" style="margin-left:1rem; padding:0.5rem 0.9rem; border:none; border-radius:6px; background:#ef4444; color:white; font-weight:600; cursor:pointer;">Logout</button>
+      </div>
+    </div>
+
+    <!-- WALLET + REDEEM -->
+    <section class="card wallet-card">
+      <div>
+        <h2>Wallet Balance</h2>
+        <p class="wallet-amount" id="wallet-balance">₦0</p>
+      </div>
+      <div class="redeem-box">
+        <div class="redeem-controls">
+          <input type="text" id="voucher-code-input" placeholder="Paste voucher code..." />
+          <button type="button" id="redeem-voucher-btn">Redeem Voucher</button>
+        </div>
+        <p id="redeem-feedback" class="redeem-feedback"></p>
+      </div>
+    </section>
+
+    <!-- FUND WALLET - TOP CARD (B) -->
+        <section class="card fund-card" style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; border-left:4px solid #2563eb;">
+      <div>
+        <h2 style="margin-bottom:0.3rem;">Fund Wallet</h2>
+        <p style="color:#6b7280; font-size:0.9rem;">Add money to your wallet instantly</p>
+        <p id="fund-feedback" style="font-size:0.875rem; min-height:1.25rem; margin-top:0.4rem;"></p>
+      </div>
+            <div style="display:flex; flex-direction:column; gap:0.5rem; min-width:320px; flex:1; max-width:450px;">
+        <div style="display:flex; gap:0.5rem;">
+          <input type="number" id="fund-amount" placeholder="Enter amount e.g 1000" style="flex:1;">
+          <button id="fund-wallet-btn" class="btn" style="background:#2563eb; max-width:140px;">Fund Wallet</button>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+          <button class="quick-fund-btn" data-amount="500" style="flex:1; padding:0.45rem; border:1px solid #d1d5db; border-radius:6px; background:#f9fafb; cursor:pointer; font-weight:600;">₦500</button>
+          <button class="quick-fund-btn" data-amount="1000" style="flex:1; padding:0.45rem; border:1px solid #d1d5db; border-radius:6px; background:#f9fafb; cursor:pointer; font-weight:600;">₦1000</button>
+          <button class="quick-fund-btn" data-amount="2000" style="flex:1; padding:0.45rem; border:1px solid #d1d5db; border-radius:6px; background:#f9fafb; cursor:pointer; font-weight:600;">₦2000</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICK ACTIONS - ONLY ONE NOW -->
+    <section class="card">
+      <h2>Quick Actions</h2>
+        <div class="quick-actions-wrap" style="display:flex; gap:2rem; flex-wrap:wrap;">
+        <div style="flex:1; min-width:280px; display:flex; flex-direction:column; gap:0.5rem;">
+          <h3 style="font-size:1rem;">Buy Airtime</h3>
+          <input id="airtime-phone" type="text" placeholder="Phone e.g 08031234567" />
+          <select id="airtime-network"><option>MTN</option><option>GLO</option><option>AIRTEL</option><option>9MOBILE</option></select>
+          <input id="airtime-amount" type="number" placeholder="Amount 50 - 5000" />
+          <button id="buy-airtime-btn" class="btn" style="background:#16a34a;">Buy Airtime</button>
+          <p id="airtime-feedback" style="font-size:0.875rem; min-height:1.25rem;"></p>
+        </div>
+        <div id="voucher-form-wrap" style="flex:1; min-width:280px; display:flex; flex-direction:column; gap:0.5rem;">
+          <h3 style="font-size:1rem;">Generate Voucher</h3>
+          <input id="voucher-amount" type="number" placeholder="Amount 50 - 5000" />
+          <button id="generate-voucher-btn" class="btn" style="background:#7c3aed;">Generate Voucher</button>
+          <p id="voucher-feedback" style="font-size:0.875rem; min-height:1.25rem;"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Vouchers</h2>
+      <div class="table-wrapper">
+        <table><thead><tr><th>Code</th><th>Amount</th><th>Status</th><th>Expiry</th></tr></thead>
+        <tbody id="vouchers-tbody"></tbody></table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Transactions</h2>
+      <div class="table-wrapper">
+        <table><thead><tr><th>Transaction ID</th><th>Description / Voucher</th><th>Amount</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody id="transactions-tbody"></tbody></table>
+      </div>
+    </section>
+  </div>
+
+<script src="airtime.js"></script>
 <script>
-const SUPABASE_URL="https://rfxexprqmhrigqbxygdi.supabase.co";
-const SUPABASE_KEY="sb_publishable_nlbpL0uqGFFBBpsUa8WcSw_k3QAbfEs";
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-let isLogin=false;
-function toggleAuth(){isLogin=!isLogin;document.getElementById('authTitle').innerText=isLogin?'Login':'Create Account';}
-async function handleAuth(){
-  const email=document.getElementById('email').value;
-  const password=document.getElementById('password').value;
-  let res;
-  if(isLogin){ res=await supabaseClient.auth.signInWithPassword({email,password}); }
-  else{ res=await supabaseClient.auth.signUp({email,password}); }
-  if(res.error){ document.getElementById('authMsg').innerText=res.error.message; return; }
-  if(!isLogin){
-    await supabaseClient.from('wallets').insert({id:res.data.user.id,email:email,balance:0});
-    document.getElementById('authMsg').innerText="Account created! Check email to confirm, then Login.";
-    toggleAuth();
-  } else { loadDashboard(); }
-}
-async function loadDashboard(){
-  const {data:{user}}=await supabaseClient.auth.getUser();
-  if(!user) return;
-  document.getElementById('authCard').classList.add('hidden');
-  document.getElementById('dashCard').classList.remove('hidden');
-  document.getElementById('userEmail').innerText=user.email;
-  let {data:wallet}=await supabaseClient.from('wallets').select('*').eq('id',user.id).single();
-  if(!wallet){
-    await supabaseClient.from('wallets').insert({id:user.id,email:user.email,balance:0});
-    wallet={balance:0};
-  }
-  document.getElementById('balance').innerText="₦"+Number(wallet.balance).toLocaleString();
-  let {data:tx}=await supabaseClient.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
-  document.getElementById('txList').innerHTML=(tx&&tx.length)?tx.map(t=>`<div>${t.type} - ₦${t.amount} - ${t.description||''}</div>`).join(''):'No transactions yet';
-}
-async function logout(){ await supabaseClient.auth.signOut(); location.reload(); }
-supabaseClient.auth.getSession().then(({data:{session}})=>{ if(session) loadDashboard(); });
-</script></body></html>
+  document.addEventListener("DOMContentLoaded", () => {
+    const user = JSON.parse(localStorage.getItem("hotspot_user") || "null");
+    if (!user) return;
+    const BAL_KEY = "hotspot_bal_" + user.username;
+    const START_BAL = user.username === "admin" ? 10000 : 500;
+    function getBal() {
+      const saved = localStorage.getItem(BAL_KEY);
+      if (saved === null) { localStorage.setItem(BAL_KEY, START_BAL); return START_BAL; }
+      return Number(saved);
+    }
+    function setBal(val) { localStorage.setItem(BAL_KEY, val); renderBal(); }
+    function renderBal() {
+      const el = document.getElementById("wallet-balance");
+      if (el) el.textContent = "₦" + getBal().toLocaleString();
+    }
+    renderBal();
+    const TX_KEY = "hotspot_tx_" + user.username;
+    function getTx() { return JSON.parse(localStorage.getItem(TX_KEY) || "[]"); }
+    function addTx(type, desc, amount) {
+      const list = getTx();
+      list.unshift({ id: "TX" + Date.now().toString().slice(-6), type: type, desc: desc, amount: amount, date: new Date().toLocaleString(), status: "Success" });
+      localStorage.setItem(TX_KEY, JSON.stringify(list));
+      renderTx();
+    }
+    function renderTx() {
+      const tbody = document.getElementById("transactions-tbody");
+      const list = getTx();
+      if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#6b7280;">No transactions yet</td></tr>`; return; }
+      tbody.innerHTML = list.map(t => `<tr><td>${t.id}</td><td>${t.desc}</td><td>₦${t.amount}</td><td>${t.date}</td><td style="color:green; font-weight:600;">${t.status}</td></tr>`).join("");
+    }
+    renderTx();
+    document.getElementById("welcome-text").textContent = "Hello, " + user.name + " (" + user.role + ")";
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      localStorage.removeItem("hotspot_user");
+      window.location.href = "index.html";
+    });
+    if (user.role === "user") {
+      const wrap = document.getElementById("voucher-form-wrap");
+      if (wrap) wrap.style.display = "none";
+    }
+    document.getElementById("buy-airtime-btn").addEventListener("click", () => {
+      const phone = document.getElementById("airtime-phone").value.trim();
+      const network = document.getElementById("airtime-network").value;
+      const amount = Number(document.getElementById("airtime-amount").value);
+      const fb = document.getElementById("airtime-feedback");
+      if (amount > getBal()) { fb.textContent = "Not enough balance!"; fb.style.color = "red"; return; }
+      const result = buy_airtime(phone, network, amount);
+      if (result === "Success") {
+        setBal(getBal() - amount);
+        fb.textContent = `Success! ₦${amount} airtime sent to ${phone}`;
+        fb.style.color = "green";
+        addTx("Airtime", `${network} Airtime to ${phone}`, amount);
+      } else { fb.textContent = result; fb.style.color = "red"; }
+    });
+        // QUICK FUND - SEPARATE, NOT INSIDE FUND
+    document.querySelectorAll(".quick-fund-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("fund-amount").value = btn.dataset.amount;
+      });
+    });
+document.getElementById("fund-wallet-btn").addEventListener("click", () => {
+  const amount = Number(document.getElementById("fund-amount").value);
+  const fb = document.getElementById("fund-feedback");
+  if (!amount || amount <= 0) { fb.textContent = "Enter valid amount"; fb.style.color = "red"; return; }
+
+  const handler = PaystackPop.setup({
+    key: 'pk_test_369da319c7a4ea6e25bdde3df78341da824409ff', // <-- your key here
+    email: user.username + '@hotspot.com',
+    amount: amount * 100, // Paystack uses kobo
+    currency: 'NGN',
+    ref: 'HOTSPOT-' + Date.now(),
+    onClose: function() {
+      fb.textContent = "Payment cancelled";
+      fb.style.color = "orange";
+    },
+    callback: function(response) {
+      // Payment succeeded!
+      setBal(getBal() + amount);
+      fb.textContent = `Success! ₦${amount} added to wallet - Ref: ${response.reference}`;
+      fb.style.color = "green";
+      addTx("Fund", `Wallet funded with ₦${amount} - ${response.reference}`, amount);
+    }
+  });
+  handler.openIframe();
+});
+    const V_KEY = "hotspot_vouchers";
+    function getVouchers() { return JSON.parse(localStorage.getItem(V_KEY) || "[]"); }
+    function saveVouchers(list) { localStorage.setItem(V_KEY, JSON.stringify(list)); renderVouchers(); }
+
+    function renderVouchers() {
+      const tbody = document.getElementById("vouchers-tbody");
+      const list = getVouchers();
+      if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#6b7280;">No vouchers yet</td></tr>`; return; }
+            tbody.innerHTML = list.map(v => `<tr><td>${v.code} 
+              <button class="copy-btn" data-code="${v.code}" style="margin-left:0.4rem; padding:0.2rem 0.5rem; border:1px solid #d1d5db; border-radius:4px; background:#f9fafb; cursor:pointer; font-size:0.75rem;">Copy</button></td><td>₦${v.amount}
+                </td><td>${v.used ? "Used" : "Active"}</td><td>${v.expiry || "-"}</td></tr>`).join("");
+    }
+    renderVouchers();
+        // COPY VOUCHER - click any Copy button in the table
+    document.getElementById("vouchers-tbody").addEventListener("click", (e) => {
+      if (e.target.classList.contains("copy-btn")) {
+        const code = e.target.dataset.code;
+        navigator.clipboard.writeText(code);
+        e.target.textContent = "Copied!";
+        setTimeout(() => e.target.textContent = "Copy", 1000);
+      }
+    });
+    document.getElementById("generate-voucher-btn").addEventListener("click", () => {
+      const amount = Number(document.getElementById("voucher-amount").value);
+      const fb = document.getElementById("voucher-feedback");
+      try {
+        const v = generate_Voucher(amount);
+        const list = getVouchers();
+        list.unshift({ code: v.code, amount: amount, used: false, expiry: v.expiry || "-" });
+        saveVouchers(list);
+        fb.textContent = `Voucher created: ${v.code} — Copy it!`;
+        fb.style.color = "green";
+        addTx("Voucher", `Voucher ${v.code} generated`, amount);
+      } catch (e) { fb.textContent = e.message; fb.style.color = "red"; }
+    });
+    document.getElementById("redeem-voucher-btn").addEventListener("click", () => {
+      const code = document.getElementById("voucher-code-input").value.trim();
+      const fb = document.getElementById("redeem-feedback");
+      if (!code) { fb.textContent = "Enter voucher code"; fb.style.color = "red"; return; }
+      const list = getVouchers();
+      const found = list.find(v => v.code === code);
+      if (!found) { fb.textContent = "Invalid voucher"; fb.style.color = "red"; return; }
+      if (found.used) { fb.textContent = "Voucher already used!"; fb.style.color = "red"; return; }
+      found.used = true;
+      saveVouchers(list);
+      setBal(getBal() + found.amount);
+      fb.textContent = `Success! ₦${found.amount} added to wallet`;
+      fb.style.color = "green";
+      addTx("Redeem", `Voucher ${code} redeemed`, found.amount);
+    });
+  });
+</script>
+</body>
+</html>
