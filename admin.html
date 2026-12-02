@@ -1,311 +1,61 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Dashboard</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hotspot Wallet - Real Signup</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>body{font-family:sans-serif;background:#0f172a;color:#fff;padding:20px;max-width:420px;margin:auto} .card{background:#1e293b;padding:20px;border-radius:16px;margin-top:20px} input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;background:#334155;color:#fff} button{width:100%;padding:13px;border:none;border-radius:10px;background:#22c55e;color:#000;font-weight:700;margin-top:10px} .link{color:#38bdf8;text-align:center;margin-top:10px;cursor:pointer} .bal{font-size:32px;font-weight:800} .hidden{display:none}</style>
+</head><body>
+<h2>🔥 Hotspot Wallet</h2><p>Real User Accounts - by Aliyu B Jamilu</p>
 
-    body {
-      background-color: #f4f6f9;
-      color: #1f2937;
-      padding: 2rem;
-    }
+<div id="authCard" class="card">
+<h3 id="authTitle">Create Account</h3>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password (6+ chars)">
+<button onclick="handleAuth()">Continue</button>
+<div class="link" onclick="toggleAuth()">Already have account? Login</div>
+<p id="authMsg"></p>
+</div>
 
-    .container {
-      max-width: 1100px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 2rem;
-    }
+<div id="dashCard" class="card hidden">
+<p>Welcome <b id="userEmail"></b></p>
+<p>Balance</p><div class="bal" id="balance">₦0</div>
+<p>Transactions</p><div id="txList">No transactions yet</div>
+<button onclick="logout()" style="background:#ef4444;color:#fff">Logout</button>
+</div>
 
-    h1 {
-      font-size: 1.75rem;
-      font-weight: 700;
-      color: #111827;
-    }
-
-    .card {
-      background: #ffffff;
-      border-radius: 10px;
-      padding: 1.5rem;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    }
-
-    .card h2 {
-      font-size: 1.15rem;
-      margin-bottom: 1rem;
-      color: #374151;
-    }
-
-    /* Section 1: Wallet Balance Card */
-    .wallet-card {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      color: #ffffff;
-    }
-
-    .wallet-card h2 {
-      color: #94a3b8;
-      font-size: 0.95rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 0.4rem;
-    }
-
-    .wallet-amount {
-      font-size: 2.25rem;
-      font-weight: 700;
-    }
-    .redeem-box {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      min-width: 300px;
-    }
-
-    .redeem-controls {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    .redeem-controls input {
-      flex: 1;
-      padding: 0.65rem 0.9rem;
-      border-radius: 6px;
-      border: 1px solid #334155;
-      background-color: #1e293b;
-      color: #ffffff;
-      font-size: 0.95rem;
-      outline: none;
-    }
-
-    .redeem-controls input::placeholder {
-      color: #94a3b8;
-    }
-
-    .redeem-controls input:focus {
-      border-color: #38bdf8;
-    }
-
-    .redeem-controls button {
-      padding: 0.65rem 1.1rem;
-      border-radius: 6px;
-      border: none;
-      background-color: #2563eb;
-      color: #ffffff;
-      font-weight: 600;
-      font-size: 0.95rem;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 0.15s ease;
-    }
-
-    .redeem-controls button:hover {
-      background-color: #1d4ed8;
-    }
-
-    .redeem-feedback {
-      font-size: 0.875rem;
-      font-weight: 500;
-      min-height: 1.25rem;
-    }
-    .feedback-success {
-      color: #4ade80;
-    }
-
-    .feedback-error {
-      color: #f87171;
-    }
-
-    /* Tables */
-    .table-wrapper {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-    }
-
-    th, td {
-      padding: 0.85rem 1rem;
-      border-bottom: 1px solid #e5e7eb;
-    }
-
-    th {
-      background-color: #f9fafb;
-      font-weight: 600;
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      color: #6b7280;
-    }
-
-    tbody tr:hover {
-      background-color: #f9fafb;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 0.25rem 0.6rem;
-      border-radius: 9999px;
-      font-size: 0.75rem;
-      font-weight: 600;
-    }
-
-    .badge-active {
-      background-color: #dcfce7;
-      color: #166534;
-    }
-
-    .badge-used, .badge-expired {
-      background-color: #fee2e2;
-      color: #991b1b;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>Admin Dashboard</h1>
-
-    <!-- 1) Wallet Balance Card -->
-    <section class="card wallet-card">
-      <div>
-        <h2>Wallet Balance</h2>
-        <p class="wallet-amount" id="wallet-balance">$0.00</p>
-      </div>
-
-      <div class="redeem-box">
-        <div class="redeem-controls">
-          <input
-            type="text"
-            id="voucher-code-input"
-            placeholder="Paste voucher code..."
-            aria-label="Voucher code"
-          />
-          <button type="button" id="redeem-voucher-btn">Redeem Voucher</button>
-        </div>
-        <p id="redeem-feedback" class="redeem-feedback" role="status"></p>
-      </div>
-    </section>
-
-    <!-- NEW: Buy Airtime + Generate Voucher -->
-<section class="card">
-  <h2>Quick Actions</h2>
-  <div style="display:flex; gap:2rem; flex-wrap:wrap;">
-
-    <!-- Buy Airtime Form -->
-    <div style="flex:1; min-width:280px; display:flex; flex-direction:column; gap:0.5rem;">
-      <h3 style="font-size:1rem;">Buy Airtime</h3>
-      <input id="airtime-phone" type="text" placeholder="Phone e.g 08031234567" style="padding:0.65rem; border-radius:6px; border:1px solid #d1d5db;" />
-      <select id="airtime-network" style="padding:0.65rem; border-radius:6px; border:1px solid #d1d5db;">
-        <option>MTN</option>
-        <option>GLO</option>
-        <option>AIRTEL</option>
-        <option>9MOBILE</option>
-      </select>
-      <input id="airtime-amount" type="number" placeholder="Amount 50 - 5000" style="padding:0.65rem; border-radius:6px; border:1px solid #d1d5db;" />
-      <button id="buy-airtime-btn" style="padding:0.7rem; border:none; border-radius:6px; background:#16a34a; color:white; font-weight:600; cursor:pointer;">Buy Airtime</button>
-      <p id="airtime-feedback" style="font-size:0.875rem; min-height:1.25rem;"></p>
-    </div>
-
-    <!-- Generate Voucher Form -->
-    <div style="flex:1; min-width:280px; display:flex; flex-direction:column; gap:0.5rem;">
-      <h3 style="font-size:1rem;">Generate Voucher</h3>
-      <input id="voucher-amount" type="number" placeholder="Amount 50 - 5000" style="padding:0.65rem; border-radius:6px; border:1px solid #d1d5db;" />
-      <button id="generate-voucher-btn" style="padding:0.7rem; border:none; border-radius:6px; background:#7c3aed; color:white; font-weight:600; cursor:pointer;">Generate Voucher</button>
-      <p id="voucher-feedback" style="font-size:0.875rem; min-height:1.25rem;"></p>
-      <p style="font-size:0.8rem; color:#6b7280;">Generated code will appear in Vouchers table below. Copy it to redeem.</p>
-    </div>
-
-  </div>
-</section>
-    <!-- 2) Vouchers Table -->
-    <section class="card">
-      <h2>Vouchers</h2>
-      <div class="table-wrapper">
-        <table id="vouchers-table">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Amount</th>
-              <th>Status</th>
-              <th>Expiry</th>
-            </tr>
-          </thead>
-          <tbody id="vouchers-tbody">
-            <!-- Populated dynamically by your JS file -->
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 3) Transactions Table -->
-    <section class="card">
-      <h2>Transactions</h2>
-      <div class="table-wrapper">
-        <table id="transactions-table">
-          <thead>
-            <tr>
-              <th>Transaction ID</th>
-              <th>Description / Voucher</th>
-              <th>Amount</th>
-              <th>Date</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="transactions-tbody">
-            <!-- Populated dynamically by your JS file -->
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-
-  <!-- Update the src attribute below to match your existing JS filename -->
-  <script src="airtime.js"></script>
-  <script>
-  document.addEventListener("DOMContentLoaded", () => {
-    // Buy Airtime
-    document.getElementById("buy-airtime-btn").addEventListener("click", () => {
-      const phone = document.getElementById("airtime-phone").value.trim();
-      const network = document.getElementById("airtime-network").value;
-      const amount = Number(document.getElementById("airtime-amount").value);
-      const fb = document.getElementById("airtime-feedback");
-      const result = buy_airtime(phone, network, amount);
-      if (result === "Success") {
-        fb.textContent = `Success! ₦${amount} airtime sent to ${phone}`;
-        fb.style.color = "green";
-      } else {
-        fb.textContent = result;
-        fb.style.color = "red";
-      }
-    });
-
-    // Generate Voucher
-    document.getElementById("generate-voucher-btn").addEventListener("click", () => {
-      const amount = Number(document.getElementById("voucher-amount").value);
-      const fb = document.getElementById("voucher-feedback");
-      try {
-        const v = generate_Voucher(amount);
-        fb.textContent = `Voucher created: ${v.code} — Copy it!`;
-        fb.style.color = "green";
-      } catch (e) {
-        fb.textContent = e.message;
-        fb.style.color = "red";
-      }
-    });
-  });
-</script>
-</body>
-</html>
+<script>
+const SUPABASE_URL="https://rfxexprqmhrigqbxygdi.supabase.co";
+const SUPABASE_KEY="sb_publishable_nlbpL0uqGFFBBpsUa8WcSw_k3QAbfEs";
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let isLogin=false;
+function toggleAuth(){isLogin=!isLogin;document.getElementById('authTitle').innerText=isLogin?'Login':'Create Account';}
+async function handleAuth(){
+  const email=document.getElementById('email').value;
+  const password=document.getElementById('password').value;
+  let res;
+  if(isLogin){ res=await supabaseClient.auth.signInWithPassword({email,password}); }
+  else{ res=await supabaseClient.auth.signUp({email,password}); }
+  if(res.error){ document.getElementById('authMsg').innerText=res.error.message; return; }
+  if(!isLogin){
+    await supabaseClient.from('wallets').insert({id:res.data.user.id,email:email,balance:0});
+    document.getElementById('authMsg').innerText="Account created! Check email to confirm, then Login.";
+    toggleAuth();
+  } else { loadDashboard(); }
+}
+async function loadDashboard(){
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  if(!user) return;
+  document.getElementById('authCard').classList.add('hidden');
+  document.getElementById('dashCard').classList.remove('hidden');
+  document.getElementById('userEmail').innerText=user.email;
+  let {data:wallet}=await supabaseClient.from('wallets').select('*').eq('id',user.id).single();
+  if(!wallet){
+    await supabaseClient.from('wallets').insert({id:user.id,email:user.email,balance:0});
+    wallet={balance:0};
+  }
+  document.getElementById('balance').innerText="₦"+Number(wallet.balance).toLocaleString();
+  let {data:tx}=await supabaseClient.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
+  document.getElementById('txList').innerHTML=(tx&&tx.length)?tx.map(t=>`<div>${t.type} - ₦${t.amount} - ${t.description||''}</div>`).join(''):'No transactions yet';
+}
+async function logout(){ await supabaseClient.auth.signOut(); location.reload(); }
+supabaseClient.auth.getSession().then(({data:{session}})=>{ if(session) loadDashboard(); });
+</script></body></html>
